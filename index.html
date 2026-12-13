@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速讀訓練 RSVP｜逐詞閃示・ORP 焦點・理解測驗</title>
+<meta name="description" content="RSVP 速讀訓練：貼上自己的文章或使用內建中英文短文，逐詞/逐字在固定焦點閃示，速度 100–1000 WPM，附理解測驗、測速模式與歷史圖表。">
+<style>
+:root{--bg:#0d1420;--panel:#16202f;--panel2:#1c2a3d;--ink:#eaf1f8;--muted:#9db4c8;--accent:#4cc2ff;--orp:#ff5c5c;--line:#2a3d55;--good:#7fc96b}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(120% 90% at 50% 0,#1a2c44 0,var(--bg) 60%);color:var(--ink);line-height:1.55;min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:0 12px 40px}
+header{text-align:center;padding:22px 0 4px}
+h1{margin:4px 0;font-size:clamp(26px,6vw,40px);letter-spacing:.04em}
+.sub{color:var(--muted);margin:0 auto;max-width:700px;font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.card h2{margin:0 0 10px;font-size:17px}
+#rsvp-box{background:#0a0f18;border:1px solid var(--line);border-radius:14px;padding:10px 8px 14px;position:relative;overflow:hidden}
+.guides{display:flex;justify-content:center;gap:0;height:14px}
+.guide{width:2px;height:14px;background:var(--accent);opacity:.7}
+#chunk-line{display:flex;align-items:baseline;justify-content:center;font-weight:700;line-height:1.25;min-height:1.3em;white-space:nowrap}
+#chunk-before{flex:1;text-align:right}
+#chunk-orp{color:var(--orp)}
+#chunk-after{flex:1;text-align:left}
+#chunk-meta{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+#progress-bar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:12px}
+#progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2b7fb8,var(--accent));transition:width .15s}
+.controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:700}
+.btn.primary{background:var(--accent);color:#06283d;border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.slider-box{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.slider-box label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:700}
+.slider-box output{color:var(--accent)}
+.slider-box input[type=range]{width:100%}
+.slider-box select{width:100%;margin-top:6px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px}
+#passage-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.passage{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;font-weight:700;font-size:14px}
+.passage small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+.passage.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+textarea{width:100%;min-height:110px;background:#0a0f18;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.note{font-size:13px;color:var(--muted)}
+#quiz-panel .q{margin:14px 0}
+#quiz-panel .q p{margin:0 0 6px;font-weight:700}
+#quiz-panel label{display:block;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:14px}
+#quiz-result{font-weight:800;margin-top:10px}
+#test-text{background:#0a0f18;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:17px;line-height:1.9;white-space:pre-wrap}
+#history-chart{width:100%;height:180px;background:#0a0f18;border:1px solid var(--line);border-radius:10px}
+#history-list{font-size:13px;color:var(--muted);margin:8px 0 0;padding-left:18px}
+.hidden{display:none}
+footer{max-width:860px;margin:28px auto 0;color:var(--muted);font-size:12.5px;text-align:center;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:640px){#test-text{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>⚡ 速讀訓練 RSVP</h1>
+<p class="sub">RSVP（快速序列視覺呈現）把文字逐詞／逐字在同一個焦點閃示，減少眼球移動。紅字是 ORP 最佳辨識點，眼睛盯住中央即可。速度 100–1000 WPM（中文以「字／分」計）。</p>
+</header>
+
+<section class="card" aria-label="RSVP 閱讀區">
+<div id="rsvp-box">
+<div class="guides"><div class="guide"></div></div>
+<div id="chunk-line"><span id="chunk-before"></span><span id="chunk-orp">準備</span><span id="chunk-after"></span></div>
+<div class="guides"><div class="guide"></div></div>
+<div id="chunk-meta">選一篇內建文章，或貼上自己的文字開始</div>
+</div>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div class="controls">
+<button class="btn" id="btn-restart">⏮ 重來</button>
+<button class="btn" id="btn-rewind">⏪ 倒退 10</button>
+<button class="btn" id="btn-prev">◀ 上一詞</button>
+<button class="btn primary" id="btn-play">▶ 開始</button>
+<button class="btn" id="btn-next">下一詞 ▶</button>
+</div>
+<div class="sliders">
+<div class="slider-box">
+<label>速度 WPM／字速 <output id="wpm-out">300</output></label>
+<input type="range" id="wpm" min="100" max="1000" step="10" value="300" aria-label="速度 WPM">
+</div>
+<div class="slider-box">
+<label>每次顯示（詞／字數）</label>
+<select id="chunk-size" aria-label="每次顯示詞數">
+<option value="1">1 詞／字</option>
+<option value="2" selected>2 詞／字</option>
+<option value="3">3 詞／字</option>
+<option value="4">4 詞／字</option>
+</select>
+</div>
+<div class="slider-box">
+<label>字體大小 <output id="font-out">40px</output></label>
+<input type="range" id="font-size" min="24" max="72" step="2" value="40" aria-label="字體大小">
+</div>
+</div>
+<p class="note">鍵盤：空白鍵 播放／暫停，← → 上一詞／下一詞。中文採<strong>簡易分詞</strong>：依你選的字數切分並在句號等標點處停頓加長，並非真正的詞彙分詞；英文以空白分詞。句末標點會自動多停留，方便理解。</p>
+</section>
+
+<section class="card" aria-label="內建文章">
+<h2>📚 內建文章（讀完可做理解測驗）</h2>
+<div id="passage-list"></div>
+</section>
+
+<section class="card" aria-label="自訂文字">
+<h2>✍️ 貼上自己的文字</h2>
+<textarea id="custom-text" placeholder="把想練習的中文或英文文章貼在這裡…"></textarea>
+<div class="controls" style="justify-content:flex-start">
+<button class="btn primary" id="btn-custom">載入這段文字</button>
+<span class="note" id="custom-meta"></span>
+</div>
+</section>
+
+<section class="card hidden" id="quiz-panel" aria-label="理解測驗">
+<h2>🧠 理解測驗</h2>
+<div id="quiz-body"></div>
+<button class="btn primary" id="btn-quiz-submit">送出答案</button>
+<div id="quiz-result" role="status"></div>
+</section>
+
+<section class="card" aria-label="測速模式">
+<h2>⏱️ 測速模式（測量有效速度）</h2>
+<p class="note">選一篇內建文章，按「開始測速」後全文顯示並計時；讀完按「讀完了」，再答理解題。系統計算<strong>原始速度</strong>（詞／字 ÷ 分鐘）與<strong>有效速度</strong>＝原始速度 × 理解答對率，避免只求快不求懂。</p>
+<div class="controls" style="justify-content:flex-start">
+<select id="test-passage" aria-label="測速文章" style="background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px"></select>
+<button class="btn primary" id="btn-test-start">開始測速</button>
+<button class="btn" id="btn-test-finish" disabled>讀完了</button>
+<span class="note" id="test-meta"></span>
+</div>
+<div id="test-text" class="hidden"></div>
+</section>
+
+<section class="card" aria-label="歷史紀錄">
+<h2>📈 歷史紀錄（有效速度）</h2>
+<canvas id="history-chart" width="880" height="180"></canvas>
+<ul id="history-list"></ul>
+<div class="controls" style="justify-content:flex-start">
+<button class="btn" id="btn-history-clear">清除歷史</button>
+</div>
+</section>
+
+<footer>
+<p>免責聲明：本網站為非營利、僅供教育與娛樂用途的免費練習工具。速讀訓練的效果因人而異，本站不保證閱讀速度或理解力的提升；有效速度為本站自訂的估算方式（速度 × 理解答對率），不構成任何能力認證。長時間盯著閃示文字可能造成眼睛疲勞，請適時休息；若有視力或健康疑慮請諮詢專業人員，本站不提供醫療建議。貼上的文字與歷史紀錄僅存於本機瀏覽器，不上傳任何資料。</p>
+</footer>
+</div>
+<script>
+"use strict";
+/* ===== 內建文章（中英各 3 篇，每篇 4 題理解測驗） ===== */
+var PASSAGES=[
+{id:"night-market",lang:"中文",title:"台灣夜市的夜晚",
+ text:"傍晚六點，夜市的燈一盞盞亮起來。攤販把鐵板燒熱，蚵仔煎的香氣混著胡椒餅的味道，飄滿整條街。台灣的夜市大多在傍晚開始營業，一直到深夜才收攤。有人說，夜市是台灣庶民生活的縮影，因為在這裡可以用平實的價格，吃到各地的代表小吃。珍珠奶茶就是在台中發明的，後來風行全世界。夜市裡除了食物，也有套圈圈、打彈珠的遊戲攤，還有賣衣服和手機配件的攤位。對許多人來說，逛夜市不只是吃東西，更是一種放鬆的儀式：下班後約朋友走走，邊吃邊聊，一天的疲勞好像就慢慢散了。下次逛夜市時，不妨放慢腳步，觀察攤販熟練的手勢，你會發現每一個攤位背後，都有自己的故事。",
+ quiz:[
+  {q:"台灣夜市大多什麼時候開始營業？",options:["清晨五點","傍晚","中午十二點","凌晨"],answer:1,why:"文中說夜市大多在傍晚開始營業。"},
+  {q:"珍珠奶茶是在哪裡發明的？",options:["台北","高雄","台中","台南"],answer:2,why:"文中提到珍珠奶茶在台中發明。"},
+  {q:"夜市裡除了食物，還有什麼？",options:["只有食物","遊戲攤和賣衣服、配件的攤位","電影院","圖書館"],answer:1,why:"文中有套圈圈、打彈珠，以及賣衣服和手機配件的攤位。"},
+  {q:"作者認為逛夜市對許多人來說是什麼？",options:["一種工作","一種放鬆的儀式","一種運動比賽","一種考試"],answer:1,why:"文中說逛夜市是一種放鬆的儀式。"}]},
+{id:"photosynthesis",lang:"中文",title:"一片葉子的工作",
+ text:"一片看似安靜的葉子，其實每天都在忙碌地工作。葉子裡有許多葉綠體，裡面含有綠色的葉綠素。當陽光照在葉子上，葉綠素會吸收光能，把空氣中的二氧化碳和根部送來的水，轉換成植物需要的糖分，同時釋放出氧氣。這個過程叫做光合作用。地球上大部分的氧氣，都來自植物和海洋中的藻類進行光合作用。光合作用需要陽光，所以到了夜晚，大多數植物會暫停這項工作。農夫種田時會注意行距，就是為了讓每片葉子都能曬到太陽。下次走在樹下，抬頭看看層層疊疊的葉子，你會明白：我們呼吸的每一口空氣，都和這些綠色的小工廠有關。",
+ quiz:[
+  {q:"光合作用發生在葉子的什麼構造裡？",options:["葉脈","葉綠體","氣孔","葉柄"],answer:1,why:"文中說葉綠體裡含有葉綠素，進行光合作用。"},
+  {q:"光合作用把二氧化碳和水轉換成什麼，並釋放什麼？",options:["鹽分和氮氣","糖分和氧氣","蛋白質和二氧化碳","脂肪和水蒸氣"],answer:1,why:"轉換成糖分，同時釋放氧氣。"},
+  {q:"為什麼大多數植物夜晚會暫停光合作用？",options:["因為太冷","因為需要陽光","因為缺水","因為要睡覺"],answer:1,why:"光合作用需要陽光。"},
+  {q:"農夫注意行距的原因是什麼？",options:["方便澆水","讓每片葉子都能曬到太陽","防止蟲害","節省種子"],answer:1,why:"文中說是為了讓葉子曬到太陽。"}]},
+{id:"space-station",lang:"中文",title:"住在太空站的日子",
+ text:"國際太空站繞著地球飛行，速度大約是每小時二萬八千公里，九十分鐘就能繞地球一圈。太空人在站裡處於失重狀態，喝水時水會變成一顆顆水球，必須用吸管從密封袋裡喝。為了避免肌肉萎縮，太空人每天要運動大約兩個小時，用特製的器材把自己固定住再跑步。太空站的電力來自巨大的太陽能板，板子會隨著太陽的角度轉動。站裡的日夜交替非常頻繁，一天可以看到十六次日出。雖然生活不方便，太空人說，從太空看地球是最難忘的經驗：藍色的海洋、白色的雲層，和一層薄薄的大氣，提醒人們地球其實非常脆弱。",
+ quiz:[
+  {q:"國際太空站大約多久繞地球一圈？",options:["九十分鐘","一天","一星期","十分鐘"],answer:0,why:"文中說九十分鐘繞地球一圈。"},
+  {q:"太空人為什麼每天要運動約兩個小時？",options:["為了減肥","避免肌肉萎縮","打發時間","參加比賽"],answer:1,why:"為了避免肌肉萎縮。"},
+  {q:"太空站的電力來自什麼？",options:["核能","太陽能板","電池","風力"],answer:1,why:"電力來自巨大的太陽能板。"},
+  {q:"太空人在站裡一天可以看到幾次日出？",options:["一次","四次","十六次","一百次"],answer:2,why:"文中說一天可以看到十六次日出。"}]},
+{id:"ocean-tides",lang:"English",title:"Why the Ocean Breathes",
+ text:"Twice a day, the sea rises and falls along most coasts. This slow breathing of the ocean is called the tide. The main cause is the gravity of the Moon. The Moon pulls on the water facing it, creating a bulge, and another bulge forms on the opposite side of Earth. As Earth rotates, coastal areas pass through these bulges and experience high tide. The Sun also affects tides, but its effect is smaller because it is much farther away. When the Sun, Moon, and Earth line up, their pulls add together and produce especially high tides called spring tides. Fishers, surfers, and harbor workers all plan their day around the tide tables, because a difference of one meter can decide whether a boat floats or sits in the mud.",
+ quiz:[
+  {q:"What is the main cause of ocean tides?",options:["Wind","The gravity of the Moon","Earthquakes","Ocean currents"],answer:1,why:"The text says the main cause is the Moon's gravity."},
+  {q:"How often do most coasts experience high tide?",options:["Once a week","Twice a day","Once a month","Every hour"],answer:1,why:"The sea rises and falls twice a day."},
+  {q:"When do spring tides happen?",options:["Only in spring","When Sun, Moon, and Earth line up","During storms","At midnight"],answer:1,why:"Their pulls add together when they line up."},
+  {q:"Why is the Sun's effect on tides smaller?",options:["It is weaker","It is much farther away","It only shines in daytime","It has no gravity"],answer:1,why:"The Sun is much farther away."}]},
+{id:"bicycle",lang:"English",title:"The Bicycle Changes the World",
+ text:"The first bicycles were made of wood and had no pedals. Riders pushed themselves along with their feet. Later designs added pedals, then a chain that drove the rear wheel, and finally air-filled rubber tires that made riding comfortable. By the eighteen nineties, the bicycle had become hugely popular in Europe and America. It gave ordinary people a cheap way to travel farther than walking allowed. For women, the bicycle was especially important, because it offered freedom of movement and helped change clothing styles, as long skirts were impractical for riding. Today, more than a billion bicycles are in use around the world. In crowded cities, planners are building protected bike lanes, because a bicycle takes little space, makes no noise, and produces no exhaust.",
+ quiz:[
+  {q:"How did riders move the first bicycles?",options:["With pedals","By pushing with their feet","With a motor","By horse"],answer:1,why:"Early bicycles had no pedals; riders pushed with their feet."},
+  {q:"What made riding comfortable in later designs?",options:["Wooden wheels","Air-filled rubber tires","Bigger seats","Metal frames"],answer:1,why:"Air-filled rubber tires made riding comfortable."},
+  {q:"Why was the bicycle especially important for women?",options:["It was fashionable","It offered freedom of movement","It was expensive","It replaced horses"],answer:1,why:"It offered freedom of movement and changed clothing styles."},
+  {q:"About how many bicycles are in use today?",options:["One million","More than a billion","Ten thousand","None"],answer:1,why:"More than a billion bicycles are in use."}]},
+{id:"sleep",lang:"English",title:"What Sleep Does for You",
+ text:"Sleep is not a passive shutdown. While you sleep, your brain cycles through different stages, including deep sleep and rapid eye movement sleep, when most dreaming happens. During deep sleep, the body repairs tissue and strengthens the immune system. During dreaming sleep, the brain sorts memories, keeping what matters and letting go of the rest. Adults generally need seven to nine hours of sleep each night. People who sleep too little often have slower reactions, worse mood, and trouble concentrating the next day. Bright light in the evening can delay the release of melatonin, a hormone that makes you feel sleepy. That is why experts suggest dimming lights and putting phones away an hour before bed. A regular wake-up time, even on weekends, helps keep the body clock steady.",
+ quiz:[
+  {q:"During which stage does most dreaming happen?",options:["Deep sleep","Rapid eye movement sleep","Light sleep","Waking"],answer:1,why:"Most dreaming happens in rapid eye movement sleep."},
+  {q:"How much sleep do adults generally need?",options:["Three to four hours","Seven to nine hours","Twelve hours","Five hours exactly"],answer:1,why:"Adults generally need seven to nine hours."},
+  {q:"What does melatonin do?",options:["Makes you hungry","Makes you feel sleepy","Raises body temperature","Improves eyesight"],answer:1,why:"Melatonin makes you feel sleepy."},
+  {q:"What do experts suggest before bed?",options:["Bright lights","Dimming lights and putting phones away","Drinking coffee","Exercising hard"],answer:1,why:"Dim lights and put phones away an hour before bed."}]}
+];
+function passageById(id){
+  for(var i=0;i<PASSAGES.length;i++)if(PASSAGES[i].id===id)return PASSAGES[i];
+  return null;
+}
+
+/* ===== 分詞與切塊 =====
+   英文以空白分詞；中文簡易分詞：逐字為單位、依選定字數切塊；
+   標點附著在前一個單位上，句末標點造成較長停頓並強制切塊。 */
+var SENTENCE_END="。！？.!?…";
+var CLAUSE_PUNCT="，、；：,;:";
+function isCJK(ch){var c=ch.charCodeAt(0);return c>=0x3400&&c<=0x9fff;}
+function tokenize(text){
+  var units=[],prefix="",i=0,s=String(text||"");
+  while(i<s.length){
+    var ch=s[i];
+    if(/\s/.test(ch)){i++;continue;}
+    var rest=s.slice(i),m;
+    if((m=rest.match(/^[A-Za-z]+(?:['’\-][A-Za-z]+)*/))){
+      units.push({text:prefix+m[0],kind:"word"});prefix="";i+=m[0].length;continue;
+    }
+    if((m=rest.match(/^[0-9]+(?:[.,][0-9]+)?/))){
+      units.push({text:prefix+m[0],kind:"number"});prefix="";i+=m[0].length;continue;
+    }
+    if(isCJK(ch)){
+      units.push({text:prefix+ch,kind:"cjk"});prefix="";i++;continue;
+    }
+    /* 標點：附著前一單位；開頭標點先暫存為前綴 */
+    if(units.length&&!prefix)units[units.length-1].text+=ch;
+    else prefix+=ch;
+    i++;
+  }
+  if(prefix&&units.length)units[units.length-1].text+=prefix;
+  return units;
+}
+function countUnits(text){return tokenize(text).length;}
+function joinUnits(units){
+  var out="";
+  units.forEach(function(u,idx){
+    if(idx>0&&(u.kind==="word"||u.kind==="number")&&
+       (units[idx-1].kind==="word"||units[idx-1].kind==="number"))out+=" ";
+    out+=u.text;
+  });
+  return out;
+}
+function pauseMultiplier(unitText){
+  var last=unitText.charAt(unitText.length-1);
+  if(SENTENCE_END.indexOf(last)>=0)return 1.9;
+  if(CLAUSE_PUNCT.indexOf(last)>=0)return 1.4;
+  return 1;
+}
+function endsSentence(unitText){
+  return SENTENCE_END.indexOf(unitText.charAt(unitText.length-1))>=0;
+}
+/* ORP 最佳辨識點：約在詞長 35% 處 */
+function orpIndex(text){
+  var len=String(text).length;
+  if(len<=1)return 0;
+  return Math.min(len-1,Math.floor(len*0.35));
+}
+function chunkText(text,chunkSize){
+  var size=Math.max(1,Math.min(8,chunkSize||1));
+  var units=tokenize(text),chunks=[],cur=[];
+  function flush(){
+    if(!cur.length)return;
+    var t=joinUnits(cur);
+    chunks.push({text:t,units:cur.length,orp:orpIndex(t),
+      pause:pauseMultiplier(cur[cur.length-1].text)});
+    cur=[];
+  }
+  units.forEach(function(u){
+    cur.push(u);
+    if(cur.length>=size||endsSentence(u.text))flush();
+  });
+  flush();
+  return chunks;
+}
+function clampWpm(wpm){return Math.max(100,Math.min(1000,Math.round(wpm||300)));}
+function intervalMs(chunk,wpm){
+  return 60000/clampWpm(wpm)*chunk.units*(chunk.pause||1);
+}
+function estimateMs(chunks,wpm){
+  return chunks.reduce(function(sum,c){return sum+intervalMs(c,wpm);},0);
+}
+function scoreQuiz(passage,answers){
+  var quiz=passage.quiz||[],correct=0,detail=[];
+  quiz.forEach(function(q,i){
+    var ok=answers&&answers[i]===q.answer;
+    if(ok)correct++;
+    detail.push({index:i,correct:ok,answer:q.answer,given:answers?answers[i]:null});
+  });
+  return{correct:correct,total:quiz.length,
+    percent:quiz.length?Math.round(correct/quiz.length*100):0,detail:detail};
+}
+/* 有效速度 = 原始速度 × 理解答對率 */
+function effectiveSpeed(units,elapsedMs,correct,total){
+  var minutes=elapsedMs/60000;
+  var raw=minutes>0?units/minutes:0;
+  var rate=total>0?correct/total:1;
+  return{units:units,elapsedMs:elapsedMs,rawWpm:Math.round(raw),
+    comprehension:rate,effectiveWpm:Math.round(raw*rate)};
+}
+
+/* ===== 歷史紀錄 ===== */
+var LS_KEY="speed-reader-history-v1";
+function loadHistory(){
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(raw){var h=JSON.parse(raw);if(Array.isArray(h))return h;}
+  }catch(e){}
+  return[];
+}
+var historyList=loadHistory();
+function saveHistory(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(historyList.slice(-50)));}catch(e){}
+}
+function addHistory(entry){
+  var e={date:entry.date||new Date().toISOString(),title:entry.title||"",
+    mode:entry.mode||"rsvp",wpm:entry.wpm||0,effectiveWpm:entry.effectiveWpm||0,
+    quizPercent:(entry.quizPercent==null?null:entry.quizPercent),units:entry.units||0};
+  historyList.push(e);
+  if(historyList.length>50)historyList=historyList.slice(-50);
+  saveHistory();renderHistory();
+  return e;
+}
+function clearHistory(){historyList=[];saveHistory();renderHistory();}
+function chartData(){
+  return historyList.map(function(h){return{label:(h.date||"").slice(5,10),value:h.effectiveWpm};});
+}
+
+/* ===== RSVP 播放器狀態機 ===== */
+var state={
+  passageId:null,title:"",text:"",chunks:[],index:0,playing:false,finished:false,
+  wpm:300,chunkSize:2,fontSize:40,timer:null,totalUnits:0
+};
+var quizContext=null;   /* {passageId, mode:'rsvp'|'test', units, elapsedMs, rawWpm} */
+var speedTest=null;     /* {passageId, startedAt, elapsedMs} */
+
+function currentChunk(){
+  if(state.index<0||state.index>=state.chunks.length)return null;
+  return state.chunks[state.index];
+}
+function progress(){
+  var total=state.chunks.length;
+  return{index:Math.min(state.index,total),total:total,
+    percent:total?Math.round(Math.min(state.index,total)/total*100):0};
+}
+function stopTimer(){
+  if(state.timer){clearTimeout(state.timer);state.timer=null;}
+}
+function loadText(text,title,passageId){
+  stopTimer();hideQuiz();
+  state.text=String(text||"");state.title=title||"自訂文字";
+  state.passageId=passageId||null;
+  state.chunks=chunkText(state.text,state.chunkSize);
+  state.totalUnits=state.chunks.reduce(function(s,c){return s+c.units;},0);
+  state.index=0;state.playing=false;state.finished=state.chunks.length===0;
+  renderPlayer();renderPassageList();
+  return state;
+}
+function loadPassage(id){
+  var p=passageById(id);
+  if(!p)return null;
+  hideQuiz();
+  return loadText(p.text,p.title,p.id);
+}
+function scheduleNext(){
+  stopTimer();
+  var c=currentChunk();
+  if(!c||!state.playing)return;
+  state.timer=setTimeout(function(){advance();scheduleNext();},intervalMs(c,state.wpm));
+}
+function play(){
+  if(state.chunks.length===0)return false;
+  if(state.finished||state.index>=state.chunks.length){
+    state.index=0;state.finished=false;
+  }
+  state.playing=true;
+  scheduleNext();renderPlayer();
+  return true;
+}
+function pause(){
+  state.playing=false;stopTimer();renderPlayer();
+  return true;
+}
+function togglePlay(){return state.playing?pause():play();}
+function advance(){
+  if(state.index<state.chunks.length)state.index++;
+  if(state.index>=state.chunks.length){
+    state.finished=true;state.playing=false;stopTimer();
+    onFinished();
+  }
+  renderPlayer();
+  return currentChunk();
+}
+function seek(i){
+  state.index=Math.max(0,Math.min(state.chunks.length,i));
+  state.finished=state.index>=state.chunks.length;
+  if(state.playing)scheduleNext();
+  renderPlayer();
+  return state.index;
+}
+function rewind(n){return seek(state.index-(n||10));}
+function restart(){pause();return seek(0);}
+function setWpm(wpm){
+  state.wpm=clampWpm(wpm);
+  if(state.playing)scheduleNext();
+  renderPlayer();
+  return state.wpm;
+}
+function setChunkSize(size){
+  size=Math.max(1,Math.min(4,Math.round(size||1)));
+  /* 保留目前讀到的單位位置重新切塊 */
+  var unitsBefore=0;
+  for(var i=0;i<Math.min(state.index,state.chunks.length);i++)unitsBefore+=state.chunks[i].units;
+  state.chunkSize=size;
+  state.chunks=chunkText(state.text,size);
+  var acc=0,idx=0;
+  while(idx<state.chunks.length&&acc+state.chunks[idx].units<=unitsBefore){
+    acc+=state.chunks[idx].units;idx++;
+  }
+  state.index=Math.min(idx,state.chunks.length);
+  state.finished=state.index>=state.chunks.length&&state.chunks.length>0;
+  if(state.playing)scheduleNext();
+  renderPlayer();
+  return state.chunkSize;
+}
+function setFontSize(px){
+  state.fontSize=Math.max(24,Math.min(72,Math.round(px||40)));
+  renderPlayer();
+  return state.fontSize;
+}
+function onFinished(){
+  if(state.passageId){
+    var p=passageById(state.passageId);
+    if(p)showQuiz(p.id,"rsvp",{units:state.totalUnits,rawWpm:state.wpm});
+  }
+}
+
+/* ===== 理解測驗 ===== */
+function showQuiz(passageId,mode,extra){
+  var p=passageById(passageId);
+  if(!p)return null;
+  quizContext={passageId:passageId,mode:mode||"rsvp",
+    units:(extra&&extra.units)||countUnits(p.text),
+    elapsedMs:(extra&&extra.elapsedMs)||0,
+    rawWpm:(extra&&extra.rawWpm)||state.wpm};
+  var html="<p class='note'>文章："+p.title+"（"+p.quiz.length+" 題）</p>";
+  p.quiz.forEach(function(q,qi){
+    html+="<div class='q'><p>"+(qi+1)+". "+q.q+"</p>";
+    q.options.forEach(function(opt,oi){
+      html+="<label><input type='radio' name='q"+qi+"' value='"+oi+"'> "+opt+"</label>";
+    });
+    html+="</div>";
+  });
+  $("quiz-body").innerHTML=html;
+  $("quiz-result").textContent="";
+  $("quiz-panel").classList.remove("hidden");
+  return quizContext;
+}
+function hideQuiz(){$("quiz-panel").classList.add("hidden");quizContext=null;}
+function submitQuiz(answers){
+  if(!quizContext)return null;
+  var p=passageById(quizContext.passageId);
+  var score=scoreQuiz(p,answers);
+  var eff;
+  if(quizContext.mode==="test"){
+    eff=effectiveSpeed(quizContext.units,quizContext.elapsedMs,score.correct,score.total);
+  }else{
+    eff={rawWpm:quizContext.rawWpm,effectiveWpm:Math.round(quizContext.rawWpm*score.correct/score.total)};
+  }
+  var entry=addHistory({title:p.title,mode:quizContext.mode,wpm:eff.rawWpm,
+    effectiveWpm:eff.effectiveWpm,quizPercent:score.percent,units:quizContext.units});
+  var msg="答對 "+score.correct+" / "+score.total+" 題（"+score.percent+"%）。原始速度 "+eff.rawWpm+
+    " WPM，有效速度 "+eff.effectiveWpm+" WPM。";
+  var wrong=score.detail.filter(function(d){return !d.correct;});
+  if(wrong.length){
+    msg+=" 錯題解析："+wrong.map(function(d){
+      return "第"+(d.index+1)+"題 "+p.quiz[d.index].why;
+    }).join(" ");
+  }
+  $("quiz-result").textContent=msg;
+  return{score:score,effective:eff,entry:entry};
+}
+
+/* ===== 測速模式 ===== */
+function startSpeedTest(passageId,now){
+  var p=passageById(passageId);
+  if(!p)return null;
+  speedTest={passageId:passageId,startedAt:(now==null?Date.now():now),elapsedMs:0};
+  var box=$("test-text");
+  box.textContent=p.text;box.classList.remove("hidden");
+  $("btn-test-finish").disabled=false;
+  $("test-meta").textContent="計時中…讀完「"+p.title+"」後按「讀完了」。";
+  return speedTest;
+}
+function finishSpeedTest(now){
+  if(!speedTest)return null;
+  var p=passageById(speedTest.passageId);
+  speedTest.elapsedMs=Math.max(1,(now==null?Date.now():now)-speedTest.startedAt);
+  $("test-text").classList.add("hidden");
+  $("btn-test-finish").disabled=true;
+  var units=countUnits(p.text);
+  var raw=Math.round(units/(speedTest.elapsedMs/60000));
+  $("test-meta").textContent="用時 "+(speedTest.elapsedMs/1000).toFixed(1)+" 秒，共 "+units+
+    " 詞／字，原始速度約 "+raw+" WPM。請完成理解測驗計算有效速度。";
+  showQuiz(p.id,"test",{units:units,elapsedMs:speedTest.elapsedMs});
+  var done={passageId:p.id,elapsedMs:speedTest.elapsedMs,units:units,rawWpm:raw};
+  speedTest=null;
+  return done;
+}
+
+/* ===== UI ===== */
+function $(id){return document.getElementById(id);}
+function fmtMs(ms){
+  var s=Math.round(ms/1000);
+  return Math.floor(s/60)+" 分 "+(s%60)+" 秒";
+}
+function renderPlayer(){
+  var c=currentChunk(),line=$("chunk-line");
+  line.style.fontSize=state.fontSize+"px";
+  if(state.chunks.length===0){
+    $("chunk-before").textContent="";$("chunk-orp").textContent="準備";$("chunk-after").textContent="";
+    $("chunk-meta").textContent="選一篇內建文章，或貼上自己的文字開始";
+  }else if(state.finished||!c){
+    $("chunk-before").textContent="";$("chunk-orp").textContent="✓";$("chunk-after").textContent=" 完成";
+    $("chunk-meta").textContent="「"+state.title+"」讀完了"+(state.passageId?"，請完成下方理解測驗":"");
+  }else{
+    $("chunk-before").textContent=c.text.slice(0,c.orp);
+    $("chunk-orp").textContent=c.text.charAt(c.orp);
+    $("chunk-after").textContent=c.text.slice(c.orp+1);
+    var remain=estimateMs(state.chunks.slice(state.index),state.wpm);
+    $("chunk-meta").textContent="「"+state.title+"」第 "+(state.index+1)+" / "+state.chunks.length+
+      " 塊・共 "+state.totalUnits+" 詞／字・預估剩餘 "+fmtMs(remain);
+  }
+  var pr=progress();
+  $("progress-fill").style.width=pr.percent+"%";
+  $("btn-play").textContent=state.playing?"⏸ 暫停":(state.finished?"↻ 再讀一次":"▶ 開始");
+  $("wpm-out").textContent=state.wpm;
+  if(document.activeElement!==$("wpm"))$("wpm").value=state.wpm;
+  $("font-out").textContent=state.fontSize+"px";
+  if(document.activeElement!==$("font-size"))$("font-size").value=state.fontSize;
+  $("chunk-size").value=String(state.chunkSize);
+}
+function renderPassageList(){
+  var html="";
+  PASSAGES.forEach(function(p){
+    html+="<button class='passage"+(state.passageId===p.id?" on":"")+"' data-id='"+p.id+"'>"+
+      p.title+"<small>"+p.lang+"・約 "+countUnits(p.text)+" 詞／字・"+p.quiz.length+" 題測驗</small></button>";
+  });
+  $("passage-list").innerHTML=html;
+  Array.prototype.forEach.call($("passage-list").querySelectorAll(".passage"),function(el){
+    el.addEventListener("click",function(){loadPassage(el.getAttribute("data-id"));});
+  });
+}
+function drawChart(){
+  var canvas=$("history-chart");
+  if(!canvas||!canvas.getContext||typeof CanvasRenderingContext2D==="undefined")return;
+  var ctx=null;
+  try{ctx=canvas.getContext("2d");}catch(e){ctx=null;}
+  if(!ctx)return; /* jsdom 等無 canvas 環境直接跳過 */
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var data=chartData().slice(-20);
+  ctx.fillStyle="#9db4c8";ctx.font="13px sans-serif";
+  if(data.length===0){ctx.fillText("尚無紀錄：完成一次測驗或測速後會顯示在這裡。",16,30);return;}
+  var max=Math.max.apply(null,data.map(function(d){return d.value;}).concat([100]));
+  var bw=Math.min(48,(W-40)/data.length);
+  data.forEach(function(d,i){
+    var h=(H-50)*d.value/max,x=20+i*((W-40)/data.length),y=H-30-h;
+    ctx.fillStyle="#4cc2ff";ctx.fillRect(x,y,bw*0.7,h);
+    ctx.fillStyle="#eaf1f8";ctx.fillText(String(d.value),x,y-4);
+    ctx.fillStyle="#9db4c8";ctx.fillText(d.label,x,H-12);
+  });
+}
+function renderHistory(){
+  var list=$("history-list");
+  if(list){
+    list.innerHTML=historyList.slice(-8).reverse().map(function(h){
+      return "<li>"+(h.date||"").slice(0,10)+"・"+h.title+"（"+(h.mode==="test"?"測速":"RSVP")+
+        "）原始 "+h.wpm+" WPM，有效 "+h.effectiveWpm+" WPM"+
+        (h.quizPercent==null?"":"，理解 "+h.quizPercent+"%")+"</li>";
+    }).join("")||"<li>尚無紀錄</li>";
+  }
+  drawChart();
+}
+function init(){
+  $("btn-play").addEventListener("click",togglePlay);
+  $("btn-restart").addEventListener("click",restart);
+  $("btn-rewind").addEventListener("click",function(){rewind(10);});
+  $("btn-prev").addEventListener("click",function(){pause();seek(state.index-1);});
+  $("btn-next").addEventListener("click",function(){pause();advance();});
+  $("wpm").addEventListener("input",function(){setWpm(parseInt(this.value,10));});
+  $("chunk-size").addEventListener("change",function(){setChunkSize(parseInt(this.value,10));});
+  $("font-size").addEventListener("input",function(){setFontSize(parseInt(this.value,10));});
+  $("btn-custom").addEventListener("click",function(){
+    var t=$("custom-text").value;
+    if(!t.trim()){$("custom-meta").textContent="請先貼上文字。";return;}
+    hideQuiz();loadText(t,"自訂文字",null);
+    $("custom-meta").textContent="已載入 "+state.totalUnits+" 詞／字，預估閱讀時間 "+fmtMs(estimateMs(state.chunks,state.wpm))+"。";
+  });
+  $("btn-quiz-submit").addEventListener("click",function(){
+    if(!quizContext)return;
+    var p=passageById(quizContext.passageId),answers=[];
+    p.quiz.forEach(function(q,qi){
+      var sel=document.querySelector("input[name='q"+qi+"']:checked");
+      answers.push(sel?parseInt(sel.value,10):null);
+    });
+    submitQuiz(answers);
+  });
+  var sel=$("test-passage");
+  sel.innerHTML=PASSAGES.map(function(p){
+    return "<option value='"+p.id+"'>"+p.title+"（"+p.lang+"）</option>";
+  }).join("");
+  $("btn-test-start").addEventListener("click",function(){startSpeedTest(sel.value);});
+  $("btn-test-finish").addEventListener("click",function(){finishSpeedTest();});
+  $("btn-history-clear").addEventListener("click",clearHistory);
+  document.addEventListener("keydown",function(e){
+    if(e.target&&(e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT"||e.target.tagName==="SELECT"))return;
+    if(e.code==="Space"){e.preventDefault();togglePlay();}
+    else if(e.code==="ArrowLeft"){pause();seek(state.index-1);}
+    else if(e.code==="ArrowRight"){pause();advance();}
+  });
+  loadPassage(PASSAGES[0].id);
+  renderHistory();
+}
+init();
+
+window.__app={
+  PASSAGES:PASSAGES,passageById:passageById,
+  tokenize:tokenize,countUnits:countUnits,chunkText:chunkText,orpIndex:orpIndex,
+  clampWpm:clampWpm,intervalMs:intervalMs,estimateMs:estimateMs,
+  scoreQuiz:scoreQuiz,effectiveSpeed:effectiveSpeed,
+  loadText:loadText,loadPassage:loadPassage,play:play,pause:pause,togglePlay:togglePlay,
+  advance:advance,seek:seek,rewind:rewind,restart:restart,
+  setWpm:setWpm,setChunkSize:setChunkSize,setFontSize:setFontSize,
+  currentChunk:currentChunk,progress:progress,
+  showQuiz:showQuiz,submitQuiz:submitQuiz,
+  startSpeedTest:startSpeedTest,finishSpeedTest:finishSpeedTest,
+  addHistory:addHistory,clearHistory:clearHistory,chartData:chartData,
+  get state(){return state;},
+  get history(){return historyList;},
+  get quizContext(){return quizContext;}
+};
+</script>
+</body>
+</html>
